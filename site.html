@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<title>Figurinha com Áudio</title>
+<style>
+  :root {
+    --bg: #0b0f1a;
+    --card: rgba(255,255,255,.06);
+    --card-borda: rgba(255,255,255,.12);
+    --texto: #f2f5ff;
+    --suave: #a3adc8;
+    --verde: #25d366;
+    --verde2: #12b886;
+    --roxo: #7c5cff;
+    --rosa: #ff5c9d;
+    --erro: #ff7b7b;
+    --raio: 22px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    background: var(--bg); color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; justify-content: center; align-items: flex-start;
+    padding: max(20px, env(safe-area-inset-top)) 16px max(28px, env(safe-area-inset-bottom));
+    overflow-x: hidden; position: relative;
+  }
+
+  /* fundo com brilhos */
+  .fundo { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .bolha { position: absolute; border-radius: 50%; filter: blur(80px); opacity: .55; animation: flutuar 14s ease-in-out infinite; }
+  .b1 { width: 340px; height: 340px; background: var(--roxo); top: -80px; left: -80px; }
+  .b2 { width: 300px; height: 300px; background: var(--verde2); bottom: -60px; right: -60px; animation-delay: -5s; }
+  .b3 { width: 220px; height: 220px; background: var(--rosa); top: 45%; left: 55%; opacity: .3; animation-delay: -9s; }
+  @keyframes flutuar { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px,-24px) scale(1.12); } }
+
+  main { position: relative; z-index: 1; width: 100%; max-width: 480px; margin-top: 4vh; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .logo {
+    width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center;
+    font-size: 30px; background: linear-gradient(135deg, var(--verde), var(--roxo));
+    box-shadow: 0 10px 30px rgba(124,92,255,.45);
+  }
+  h1 { font-size: clamp(1.5rem, 6vw, 1.9rem); margin: 0 0 8px; letter-spacing: -.02em; }
+  header p { margin: 0; color: var(--suave); line-height: 1.5; font-size: .98rem; }
+
+  .passos { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+  .passo { width: 34px; height: 5px; border-radius: 99px; background: var(--card-borda); transition: .3s; }
+  .passo.on { background: linear-gradient(90deg, var(--verde), var(--roxo)); width: 54px; }
+
+  .card {
+    background: var(--card); border: 1px solid var(--card-borda); border-radius: var(--raio);
+    padding: 20px; backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    box-shadow: 0 20px 60px rgba(0,0,0,.35); animation: entrar .35s ease;
+  }
+  @keyframes entrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+  /* area de envio */
+  .drop {
+    display: block; border: 2px dashed rgba(255,255,255,.22); border-radius: 18px; padding: 34px 16px;
+    text-align: center; cursor: pointer; transition: .2s; color: var(--suave);
+  }
+  .drop:hover, .drop.sobre { border-color: var(--verde); background: rgba(37,211,102,.08); color: var(--texto); }
+  .drop .icone { font-size: 38px; display: block; margin-bottom: 8px; }
+  .drop strong { display: block; color: var(--texto); font-size: 1.08rem; margin-bottom: 4px; }
+  .drop span.dica { font-size: .88rem; }
+  input[type=file] { display: none; }
+
+  /* previa do video */
+  .previa { display: none; }
+  .previa.on { display: block; }
+  video { width: 100%; max-height: 300px; border-radius: 16px; background: #000; display: block; }
+  .info-arquivo { margin: 10px 2px 0; font-size: .86rem; color: var(--suave); display: flex; justify-content: space-between; gap: 10px; }
+  .info-arquivo b { color: var(--texto); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trocar { background: none; border: 0; color: var(--verde); font-weight: 600; cursor: pointer; padding: 0; font-size: .86rem; white-space: nowrap; }
+
+  /* duracao */
+  .duracao { margin-top: 18px; }
+  .duracao-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+  .duracao-topo label { font-weight: 600; }
+  .valor { font-size: 1.7rem; font-weight: 800; background: linear-gradient(90deg, var(--verde), var(--roxo)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 99px; outline: none;
+    background: linear-gradient(90deg, var(--verde) var(--p, 50%), rgba(255,255,255,.15) var(--p, 50%));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0;
+    box-shadow: 0 2px 10px rgba(0,0,0,.5); cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; cursor: pointer; }
+  .chips { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .chip {
+    flex: 1; min-width: 56px; padding: 9px 0; border-radius: 12px; border: 1px solid var(--card-borda);
+    background: rgba(255,255,255,.05); color: var(--texto); font-weight: 600; cursor: pointer; transition: .15s; font-size: .95rem;
+  }
+  .chip:hover { background: rgba(255,255,255,.12); }
+  .chip.on { background: var(--verde); border-color: var(--verde); color: #04210f; }
+  .nota { margin: 12px 2px 0; font-size: .84rem; color: var(--suave); line-height: 1.45; }
+
+  /* botoes */
+  .btn {
+    position: relative; overflow: hidden; display: block; width: 100%; margin-top: 18px; padding: 15px; border: 0;
+    border-radius: 15px; font-size: 1.02rem; font-weight: 700; cursor: pointer; text-align: center; text-decoration: none;
+    background: linear-gradient(135deg, var(--verde), var(--verde2)); color: #032613;
+    box-shadow: 0 10px 26px rgba(37,211,102,.35); transition: transform .1s, box-shadow .2s;
+  }
+  .btn:hover:not(:disabled) { box-shadow: 0 12px 32px rgba(37,211,102,.5); }
+  .btn:active:not(:disabled) { transform: scale(.98); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }
+  .btn .preench { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(255,255,255,.3); transition: width .1s; }
+  .btn .rotulo { position: relative; }
+  .btn.sec { background: rgba(255,255,255,.07); color: var(--texto); box-shadow: none; border: 1px solid var(--card-borda); }
+  .btn.sec:hover:not(:disabled) { background: rgba(255,255,255,.13); box-shadow: none; }
+  .btn.zap { background: #25d366; }
+
+  .erro { color: var(--erro); margin-top: 14px; font-size: .92rem; text-align: center; min-height: 1.2em; }
+
+  /* codigo */
+  .titulo-codigo { text-align: center; color: var(--suave); font-size: .95rem; }
+  .codigo { display: flex; justify-content: center; gap: clamp(5px, 2vw, 10px); margin: 14px 0 6px; }
+  .letra {
+    width: clamp(40px, 12vw, 54px); height: clamp(52px, 15vw, 68px); display: grid; place-items: center;
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: clamp(1.6rem, 7vw, 2.2rem); font-weight: 800;
+    border-radius: 14px; background: rgba(255,255,255,.08); border: 1px solid var(--card-borda);
+    animation: pop .4s ease backwards;
+  }
+  .letra:nth-child(2) { animation-delay: .05s; } .letra:nth-child(3) { animation-delay: .1s; }
+  .letra:nth-child(4) { animation-delay: .15s; } .letra:nth-child(5) { animation-delay: .2s; } .letra:nth-child(6) { animation-delay: .25s; }
+  @keyframes pop { from { opacity: 0; transform: scale(.6) translateY(8px); } to { opacity: 1; transform: none; } }
+  .resumo { text-align: center; color: var(--suave); font-size: .9rem; margin-bottom: 4px; }
+  .resumo b { color: var(--texto); }
+
+  ol { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: p; }
+  ol li { counter-increment: p; display: flex; gap: 12px; align-items: flex-start; color: var(--suave); line-height: 1.45; font-size: .93rem; margin-bottom: 10px; }
+  ol li::before {
+    content: counter(p); flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+    background: rgba(255,255,255,.1); color: var(--texto); font-weight: 700; font-size: .82rem;
+  }
+  ol b { color: var(--texto); }
+
+  .oculto { display: none !important; }
+  .toast {
+    position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translate(-50%, 30px);
+    background: #fff; color: #0b0f1a; padding: 11px 20px; border-radius: 99px; font-weight: 600; font-size: .92rem;
+    opacity: 0; transition: .25s; z-index: 10; pointer-events: none;
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (min-width: 700px) { main { margin-top: 8vh; } .card { padding: 26px; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="fundo"><div class="bolha b1"></div><div class="bolha b2"></div><div class="bolha b3"></div></div>
+
+<main>
+  <header>
+    <div class="logo">🔊</div>
+    <h1>Figurinha com áudio</h1>
+    <p>Envie seu vídeo, escolha o tempo e receba um código para resgatar no WhatsApp.</p>
+  </header>
+
+  <div class="passos"><div class="passo on" id="p1"></div><div class="passo" id="p2"></div></div>
+
+  <!-- TELA 1: envio -->
+  <section class="card" id="telaEnvio">
+    <label class="drop" id="drop" for="arquivo">
+      <span class="icone">🎬</span>
+      <strong>Toque ou arraste o vídeo aqui</strong>
+      <span class="dica" id="dica">O vídeo precisa ter áudio</span>
+    </label>
+    <input type="file" id="arquivo" accept="video/*">
+
+    <div class="previa" id="previa">
+      <video id="video" controls playsinline preload="metadata"></video>
+      <div class="info-arquivo">
+        <b id="nomeArquivo"></b>
+        <button class="trocar" id="trocar" type="button">Trocar</button>
+      </div>
+
+      <div class="duracao">
+        <div class="duracao-topo">
+          <label for="slider">Tempo da figurinha</label>
+          <div class="valor"><span id="valor">5</span>s</div>
+        </div>
+        <input type="range" id="slider" min="1" max="10" step="1" value="5">
+        <div class="chips" id="chips"></div>
+        <p class="nota" id="nota"></p>
+      </div>
+    </div>
+
+    <div class="erro" id="erro"></div>
+    <button class="btn" id="enviar" disabled>
+      <span class="preench" id="preench"></span>
+      <span class="rotulo" id="rotuloEnviar">Gerar código</span>
+    </button>
+  </section>
+
+  <!-- TELA 2: codigo -->
+  <section class="card oculto" id="telaCodigo">
+    <div class="titulo-codigo">Seu código</div>
+    <div class="codigo" id="codigo"></div>
+    <div class="resumo" id="resumo"></div>
+
+    <button class="btn sec" id="copiar" type="button">Copiar código</button>
+    <a class="btn zap oculto" id="abrirZap" target="_blank" rel="noopener">Abrir no WhatsApp</a>
+
+    <ol>
+      <li><span>Abra a conversa com o <b>bot</b> no WhatsApp.</span></li>
+      <li><span>Envie o código <b id="codigoTexto"></b>. Em grupo, escreva <b>!fig</b> antes.</span></li>
+      <li><span>O bot responde com a <b>figurinha com som</b>. Toque nela para ouvir.</span></li>
+    </ol>
+
+    <button class="btn sec" id="novo" type="button">Enviar outro vídeo</button>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const input = $('arquivo'), drop = $('drop'), btn = $('enviar'), slider = $('slider');
+let arquivo = null, urlPrevia = null, info = { segundosPadrao: 5, segundosMax: 10, maxMB: 50 };
+
+fetch('/api/info').then((r) => r.json()).then((i) => {
+  info = i;
+  $('dica').textContent = `O vídeo precisa ter áudio · até ${i.maxMB} MB`;
+  slider.max = i.segundosMax;
+  slider.value = Math.min(i.segundosPadrao, i.segundosMax);
+  montarChips(i.segundosMax);
+  atualizarTempo();
+}).catch(() => { montarChips(10); atualizarTempo(); });
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2000);
+}
+
+function montarChips(max) {
+  const box = $('chips'); box.innerHTML = '';
+  [3, 5, 8, 10].filter((n) => n <= max).forEach((n) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = n + 's';
+    b.addEventListener('click', () => { slider.value = n; atualizarTempo(); });
+    box.appendChild(b);
+  });
+}
+
+function atualizarTempo() {
+  const v = Number(slider.value);
+  $('valor').textContent = v;
+  const p = ((v - slider.min) / Math.max(1, slider.max - slider.min)) * 100;
+  slider.style.setProperty('--p', p + '%');
+  document.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c.textContent === v + 's'));
+  const dur = $('video').duration;
+  $('nota').textContent = Number.isFinite(dur)
+    ? `Seu vídeo tem ${dur.toFixed(1)}s. A figurinha usa o início, com ${v}s de vídeo e áudio. Tempos maiores deixam o arquivo mais pesado.`
+    : `A figurinha usa o início do vídeo, com ${v}s de vídeo e áudio.`;
+}
+slider.addEventListener('input', atualizarTempo);
+
+function escolher(f) {
+  $('erro').textContent = '';
+  if (!f) return;
+  if (!f.type.startsWith('video/')) { $('erro').textContent = 'Escolha um arquivo de vídeo.'; return; }
+  if (f.size > info.maxMB * 1048576) { $('erro').textContent = `Vídeo maior que ${info.maxMB} MB.`; return; }
+  arquivo = f;
+  if (urlPrevia) URL.revokeObjectURL(urlPrevia);
+  urlPrevia = URL.createObjectURL(f);
+  const v = $('video');
+  v.src = urlPrevia;
+  v.onloadedmetadata = () => {
+    const teto = Math.max(1, Math.min(info.segundosMax, Math.ceil(v.duration)));
+    slider.max = teto;
+    if (Number(slider.value) > teto) slider.value = teto;
+    montarChips(teto);
+    atualizarTempo();
+  };
+  $('nomeArquivo').textContent = `${f.name} · ${(f.size / 1048576).toFixed(1)} MB`;
+  drop.classList.add('oculto');
+  $('previa').classList.add('on');
+  btn.disabled = false;
+  atualizarTempo();
+}
+
+input.addEventListener('change', () => escolher(input.files[0]));
+$('trocar').addEventListener('click', () => input.click());
+['dragenter', 'dragover'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.add('sobre'); }));
+['dragleave', 'drop'].forEach((e) => drop.addEventListener(e, (ev) => { ev.preventDefault(); drop.classList.remove('sobre'); }));
+drop.addEventListener('drop', (ev) => escolher(ev.dataTransfer.files[0]));
+
+btn.addEventListener('click', () => {
+  if (!arquivo) return;
+  const form = new FormData();
+  form.append('segundos', slider.value);
+  form.append('video', arquivo);
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/api/upload');
+  btn.disabled = true;
+  $('rotuloEnviar').textContent = 'Enviando... 0%';
+  $('erro').textContent = '';
+
+  xhr.upload.onprogress = (e) => {
+    if (!e.lengthComputable) return;
+    const p = Math.round(e.loaded / e.total * 100);
+    $('preench').style.width = p + '%';
+    $('rotuloEnviar').textContent = `Enviando... ${p}%`;
+  };
+  xhr.onload = () => {
+    let r = {};
+    try { r = JSON.parse(xhr.responseText); } catch {}
+    if (xhr.status === 200 && r.codigo) return mostrarCodigo(r);
+    erro(r.erro || 'Erro ao enviar o vídeo.');
+  };
+  xhr.onerror = () => erro('Sem conexão com o servidor.');
+  xhr.send(form);
+});
+
+function erro(msg) {
+  $('erro').textContent = msg;
+  btn.disabled = false;
+  $('rotuloEnviar').textContent = 'Gerar código';
+  $('preench').style.width = '0';
+}
+
+function mostrarCodigo(r) {
+  $('telaEnvio').classList.add('oculto');
+  $('telaCodigo').classList.remove('oculto');
+  $('p2').classList.add('on'); $('p1').classList.remove('on');
+  const box = $('codigo'); box.innerHTML = '';
+  for (const ch of r.codigo) {
+    const s = document.createElement('div'); s.className = 'letra'; s.textContent = ch; box.appendChild(s);
+  }
+  $('codigoTexto').textContent = r.codigo;
+  $('resumo').innerHTML = '';
+  const b = document.createElement('b'); b.textContent = r.segundos + ' segundos';
+  $('resumo').append('Figurinha de ', b, ` · vale ${r.validadeHoras}h · uso único`);
+  if (r.numeroBot) {
+    const a = $('abrirZap');
+    a.href = `https://wa.me/${r.numeroBot}?text=${encodeURIComponent(r.codigo)}`;
+    a.classList.remove('oculto');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+$('copiar').addEventListener('click', async () => {
+  const codigo = $('codigoTexto').textContent;
+  try {
+    await navigator.clipboard.writeText(codigo);
+    toast('Código copiado ✓');
+  } catch {
+    const t = document.createElement('textarea'); t.value = codigo; document.body.appendChild(t);
+    t.select(); try { document.execCommand('copy'); toast('Código copiado ✓'); } catch { toast('Copie manualmente: ' + codigo); }
+    t.remove();
+  }
+});
+
+$('novo').addEventListener('click', () => {
+  arquivo = null; input.value = '';
+  if (urlPrevia) { URL.revokeObjectURL(urlPrevia); urlPrevia = null; }
+  $('video').removeAttribute('src'); $('video').load();
+  $('previa').classList.remove('on');
+  drop.classList.remove('oculto');
+  $('preench').style.width = '0';
+  $('rotuloEnviar').textContent = 'Gerar código';
+  btn.disabled = true;
+  slider.max = info.segundosMax; slider.value = Math.min(info.segundosPadrao, info.segundosMax);
+  montarChips(info.segundosMax); atualizarTempo();
+  $('telaCodigo').classList.add('oculto');
+  $('telaEnvio').classList.remove('oculto');
+  $('p1').classList.add('on'); $('p2').classList.remove('on');
+});
+
+montarChips(10); atualizarTempo();
+</script>
+</body>
+</html>
